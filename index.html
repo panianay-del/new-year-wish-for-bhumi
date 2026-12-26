@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A New Year wish</title>
+<meta name="robots" content="noindex,nofollow">
 <meta name="claude:search" content="An animated New Year greeting card. Tap to see fireworks in a starry navy sky, play a wish that appears line by line, and finish on a soft pastel thank-you screen.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&family=Pacifico&family=Quicksand:wght@500;700&display=swap">
 <style>
@@ -131,12 +132,12 @@ let n=0;"Happy New Year".split(' ').forEach(word=>{const w=document.createElemen
  for(const ch of word){const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(1.4+n++*.12)+'s';w.append(s)}$('title').append(w,' ')});
 let timers=[];
 // photo wall: list the picture files here. Placeholder cards are drawn while it is empty.
-const PHOTOS=[];
+const PHOTOS=Array.from({length:26},(_,i)=>'photos/p'+String(i).padStart(2,'0')+'.jpg');
 const pics=PHOTOS.map(f=>{const i=new Image();i.src=f;return i});
 const wall=$('wall'),wg=wall.getContext('2d'),sh=$('shards'),sg=sh.getContext('2d');
-let anim,busy=false;
+let anim,busy=false,busyId=0,tries=0;
 function card(x,y,w,n){
- const h=w*1.2,img=pics.length?pics[n%pics.length]:null;
+ const h=w*1.02,img=pics.length?pics[n%pics.length]:null;
  wg.save();wg.translate(x,y);wg.rotate((Math.random()-.5)*.55);wg.shadowColor='#000a';wg.shadowBlur=14;
  wg.fillStyle='#fff';wg.fillRect(-w/2-6,-h/2-6,w+12,h+18);wg.shadowBlur=0;
  if(img&&img.complete&&img.naturalWidth){const k=Math.max(w/img.naturalWidth,h/img.naturalHeight),sw=w/k,shh=h/k;
@@ -147,7 +148,7 @@ function flood(done){
  wall.width=sh.width=W;wall.height=sh.height=H;wg.fillStyle='#000';wg.fillRect(0,0,W,H);
  const size=Math.max(100,Math.min(W/3,210)),cols=Math.ceil(W/(size*.85))+1,rows=Math.ceil(H/size)+1,cells=[];
  for(let r=0;r<rows;r++)for(let q=0;q<cols;q++)cells.push([(q+.2)*W/(cols-.6),(r+.2)*H/(rows-.6)]);
- cells.sort(()=>Math.random()-.5);
+ cells.sort(()=>Math.random()-.5);pics.sort(()=>Math.random()-.5);
  let k=0;const step=Math.min(170,4800/cells.length);
  (function next(){if(k<cells.length){card(cells[k][0],cells[k][1],size,k);k++;timers.push(setTimeout(next,step))}else timers.push(setTimeout(()=>shatter(done),1300))})()}
 function shatter(done){
@@ -168,7 +169,9 @@ function shatter(done){
   if(e<2300)anim=requestAnimationFrame(tick);else{sg.clearRect(0,0,W,H);done()}};
  anim=requestAnimationFrame(tick)}
 $('env').onclick=()=>{if(busy)return;busy=true;music();show(-1);
- flood(()=>{party=true;show(1);timers.push(setTimeout(()=>$('next').classList.add('show'),3500))})};
+ const run=busyId=++tries;
+ Promise.race([Promise.all(pics.map(i=>i.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,5000))])
+ .then(()=>{if(busy&&run===tries)flood(()=>{party=true;show(1);timers.push(setTimeout(()=>$('next').classList.add('show'),3500))})})};
 $('next').onclick=()=>{show(2);party=false;rockets=[];sparks=[];c.style.opacity=0};
 
 // wish
