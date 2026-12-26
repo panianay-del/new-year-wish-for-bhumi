@@ -106,13 +106,17 @@ requestAnimationFrame(frame);
 // soft music box
 let ac,vol,muted=false,beat=0,level=.07;
 const TUNE=[523,659,784,988,880,784,659,587,523,698,880,1047,988,784,659,587];
-let song=null;
+let song=new Audio('bgm.mp3');song.loop=true;song.preload='auto';
+song.onerror=()=>{song=null;if(started){started=false;music()}};
+let started=false;
 const has=f=>fetch(f,{method:'HEAD',cache:'no-store'}).then(r=>r.ok).catch(()=>false);
-has('bgm.mp3').then(ok=>{if(ok){song=new Audio('bgm.mp3');song.loop=true}});
-function music(){if(ac){ac.resume();song?.play().catch(()=>{});return}try{ac=new(window.AudioContext||window.webkitAudioContext)();vol=ac.createGain();vol.gain.value=level;vol.connect(ac.destination);
- if(song){vol.gain.value=level*4;ac.createMediaElementSource(song).connect(vol);song.play().catch(()=>{});$('mute').hidden=false;return}
- setInterval(()=>{if(ac.state!=='running')return;const o=ac.createOscillator(),e=ac.createGain(),n=ac.currentTime;o.frequency.value=TUNE[beat++%TUNE.length];e.gain.setValueAtTime(.001,n);e.gain.exponentialRampToValueAtTime(1,n+.02);e.gain.exponentialRampToValueAtTime(.001,n+1.4);o.connect(e);e.connect(vol);o.start(n);o.stop(n+1.5)},480);$('mute').hidden=false}catch(e){}}
-function setLevel(v){level=v;if(vol)vol.gain.value=muted?0:v*(song?4:1)}
+function music(){
+ started=true;$('mute').hidden=false;
+ if(song){setLevel(level);song.play().catch(e=>{if(e.name==='NotAllowedError')started=false});return}
+ if(ac){ac.resume();return}
+ try{ac=new(window.AudioContext||window.webkitAudioContext)();vol=ac.createGain();vol.connect(ac.destination);setLevel(level);
+ setInterval(()=>{if(ac.state!=='running')return;const o=ac.createOscillator(),e=ac.createGain(),n=ac.currentTime;o.frequency.value=TUNE[beat++%TUNE.length];e.gain.setValueAtTime(.001,n);e.gain.exponentialRampToValueAtTime(1,n+.02);e.gain.exponentialRampToValueAtTime(.001,n+1.4);o.connect(e);e.connect(vol);o.start(n);o.stop(n+1.5)},480)}catch(e){}}
+function setLevel(v){level=v;if(vol)vol.gain.value=muted?0:v;if(song){song.volume=v<.05?.15:.7;song.muted=muted}}
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🎵';setLevel(level)};
 
 // title
