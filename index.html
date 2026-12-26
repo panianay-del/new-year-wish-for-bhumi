@@ -36,7 +36,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <style>
 .big span{display:inline-block;opacity:0;white-space:pre}
-#s1.on .big span{animation:pop .7s forwards}
+#s1.on .big span{animation:type .01s forwards}
+@keyframes type{to{opacity:1}}
 #next{opacity:0;pointer-events:none}
 #next.show{pointer-events:auto;animation:pop .6s forwards}
 </style>
@@ -51,8 +52,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #shards{z-index:4;pointer-events:none;transition:none}
 #lines,.big{font-family:Chewy,'Comic Sans MS',cursive;text-shadow:0 0 6px #fff,0 0 18px #fff9,0 0 38px #fff6}
 #lines{max-width:620px;min-height:50vh;display:flex;flex-direction:column;justify-content:center;gap:18px;font-size:clamp(1.25rem,5vw,1.8rem);line-height:1.5}
-#lines span{display:inline-block;opacity:0}
-#lines span.in{animation:pop .45s forwards}
+#lines b{display:inline-block;font-weight:400}
+#lines span{opacity:0;position:relative}
+#lines span.in{opacity:1}
+#lines span.cur::after,.big span.cur::after{content:'';position:absolute;right:-4px;top:15%;height:70%;width:2px;background:#fff;box-shadow:0 0 8px #fff;animation:blink .7s steps(1) infinite}
+.big span{position:relative}
+@keyframes blink{50%{opacity:0}}
 #lines p{transition:opacity .7s}
 #play{animation:pop .6s}
 </style>
@@ -129,7 +134,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🎵';se
 
 // title
 let n=0;"Happy New Year".split(' ').forEach(word=>{const w=document.createElement('b');w.style.cssText='display:inline-block;white-space:nowrap;font-weight:400';w.setAttribute('aria-hidden','true');
- for(const ch of word){const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(1.4+n++*.12)+'s';w.append(s)}$('title').append(w,' ')});
+ for(const ch of word){const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(1+n++*.16)+'s';s.onanimationstart=()=>{$('title').querySelector('.cur')?.classList.remove('cur');s.classList.add('cur')};w.append(s)}$('title').append(w,' ')});
 let timers=[];
 // photo wall: list the picture files here. Placeholder cards are drawn while it is empty.
 const PHOTOS=Array.from({length:26},(_,i)=>'photos/p'+String(i).padStart(2,'0')+'.jpg');
@@ -190,9 +195,11 @@ function render(now){
  while(shown<i){shown++;const l=flat[shown];
   if(l.si!==stanza){stanza=l.si;$('lines').replaceChildren()}
   const p=document.createElement('p'),end=starts[shown+1]??total,list=l.text.split(' ');
-  list.forEach((word,k)=>{const s=document.createElement('span');s.textContent=word;p.append(s,' ');words.push({s,at:starts[shown]+k*(end-starts[shown])*.75/list.length})});
+  const gap=Math.min(.09,(end-starts[shown])*.75/l.text.length);let n=0;
+  list.forEach(word=>{const b=document.createElement('b');for(const ch of word){const s=document.createElement('span');s.textContent=ch;b.append(s);words.push({s,at:starts[shown]+n++*gap})}n++;p.append(b,' ')});
   $('lines').append(p)}
- for(const w of words)if(now>=w.at)w.s.classList.add('in')}
+ let last;for(const w of words)if(now>=w.at){w.s.classList.add('in');last=w.s}
+ const cur=$('lines').querySelector('.cur');if(cur!==last){cur?.classList.remove('cur');last?.classList.add('cur')}}
 function play(){
  $('play').hidden=true;$('lines').hidden=false;$('lines').replaceChildren();shown=stanza=-1;words=[];setLevel(audio?.02:.07);
  let t0=performance.now();
