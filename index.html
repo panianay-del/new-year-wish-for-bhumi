@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A New Year wish</title>
+<meta name="claude:search" content="An animated New Year greeting card. Tap to see fireworks in a starry navy sky, play a wish that appears line by line, and finish on a soft pastel thank-you screen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1440;color:#fff;font-family:Quicksand,system-ui,sans-serif}
+.scene{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:28px;text-align:center;opacity:0;visibility:hidden;transition:opacity 1.2s,visibility 1.2s}
+.scene.on{opacity:1;visibility:visible}
+button{font:700 1.05rem Quicksand,system-ui,sans-serif;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;background:linear-gradient(135deg,#ffe7a3,#ffc857);color:#3a2500;box-shadow:0 0 24px #ffc85777}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+<style>canvas{position:fixed;inset:0;width:100%;height:100%;transition:opacity 1.5s}</style>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<style>
+#env{font-size:4.5rem;background:none;box-shadow:none;padding:0;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 0 18px #ffd97a)}
+.big{font:400 clamp(3rem,13vw,7rem)/1.35 Pacifico,cursive;text-shadow:0 0 18px #ffd97a,0 0 44px #ffb84766}
+.hint{opacity:.85}
+</style>
+<section class="scene on" id="s0">
+  <button id="env" aria-label="Open">💌</button>
+  <p class="hint">for Bhumika · tap to open</p>
+</section>
+
+<style>
+.big span{display:inline-block;opacity:0;white-space:pre}
+#s1.on .big span{animation:pop .7s forwards}
+#next{opacity:0;pointer-events:none}
+#next.show{pointer-events:auto;animation:pop .6s forwards}
+</style>
+<section class="scene" id="s1">
+  <h1 class="big" id="title" aria-label="Happy New Year"></h1>
+  <button id="next">next ✨</button>
+</section>
+
+<style>
+#s2{background:#000}
+#lines{max-width:620px;min-height:50vh;display:flex;flex-direction:column;justify-content:center;gap:18px;font-size:clamp(1.25rem,5vw,1.8rem);line-height:1.5}
+#lines span{opacity:0;transition:opacity .6s,filter .6s;filter:blur(5px)}
+#lines span.in{opacity:1;filter:none}
+#lines p{transition:opacity .7s}
+#play{animation:pop .6s}
+</style>
+<section class="scene" id="s2">
+  <button id="play">▶ play my wish</button>
+  <div id="lines" aria-live="polite" hidden></div>
+</section>
+
+<style>
+#s3{background:linear-gradient(160deg,#ffd6e8,#e6d4ff 50%,#cde7ff);color:#5a2a6e;overflow:hidden}
+#s3 h2{font:400 clamp(1.9rem,8vw,3.4rem)/1.6 Pacifico,cursive;max-width:640px;position:relative}
+#s3 p{font-weight:700;font-size:1.25rem;position:relative}
+#s3 button{position:relative;background:#fff;color:#7a3d8f;box-shadow:0 6px 20px #7a3d8f33}
+.float{position:absolute;bottom:-50px;animation:rise linear infinite;opacity:.8}
+@keyframes rise{to{transform:translateY(-115vh) rotate(40deg)}}
+</style>
+<section class="scene" id="s3">
+  <h2>Thank you for bearing with me, champ.</h2>
+  <p>I'm grateful to have u 🤍</p>
+  <button id="again">↺ replay</button>
+</section>
+
+<style>#mute{position:fixed;top:14px;right:14px;z-index:5;padding:9px 13px;background:#ffffff26;color:#fff;box-shadow:none}</style>
+<button id="mute" aria-label="Music on or off" hidden>🎵</button>
+
+<script>
+// Put the recording here as a data: URI. CUES = the second at which each line starts.
+const VOICE = "";
+const CUES = [];
+const STANZAS = [
+ ["Happy new year, Bhumika."],
+ ["I might not have been a very good friend,","but I have to say, you were.","You absolutely handled me through this year, and all the downs."],
+ ["I'm really sorry if I wasn't as good of a friend.","You already know how much is going on,","but of course, this isn't going to be forever."],
+ ["Thank you for being there.","You're awesome.","I'm really happy to have u around."],
+ ["A very, very happy new year.","I hope 2027 fulfils all your wishes."]
+];
+const $ = id => document.getElementById(id);
+const show = n => document.querySelectorAll('.scene').forEach((s,i)=>s.classList.toggle('on',i===n));
+
+// sky
+const c=$('sky'),g=c.getContext('2d');
+let W,H,stars=[],sparks=[],rockets=[],party=false,nextShot=0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+ stars=Array.from({length:Math.min(260,W*H/4000|0)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*6,col:Math.random()<.4?'#ffd97a':'#fff'}))}
+addEventListener('resize',size);size();
+const HUES=['#ffd97a','#ff8fb8','#9ee7ff','#ffffff','#c9a6ff'];
+function burst(x,y,col){for(let i=0;i<70;i++){const a=i/70*6.283,s=(Math.random()*.6+.4)*4.2;sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col})}}
+function frame(t){
+ g.clearRect(0,0,W,H);
+ for(const s of stars){g.globalAlpha=.45+.55*Math.abs(Math.sin(t/900+s.p));g.fillStyle=s.col;g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()}
+ if(party&&t>nextShot){rockets.push({x:W*(.12+Math.random()*.76),y:H,ty:H*(.1+Math.random()*.35),col:HUES[Math.random()*HUES.length|0]});nextShot=t+350+Math.random()*550}
+ rockets=rockets.filter(r=>{r.y-=H/70;g.globalAlpha=1;g.fillStyle=r.col;g.fillRect(r.x-1.5,r.y,3,12);if(r.y<=r.ty){burst(r.x,r.y,r.col);return false}return true});
+ sparks=sparks.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy=p.vy*.97+.045;p.l-=.013;if(p.l<=0)return false;g.globalAlpha=p.l;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,2,0,7);g.fill();return true});
+ g.globalAlpha=1;requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+// soft music box
+let ac,vol,muted=false,beat=0,level=.07;
+const TUNE=[523,659,784,988,880,784,659,587,523,698,880,1047,988,784,659,587];
+function music(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||window.webkitAudioContext)();vol=ac.createGain();vol.gain.value=level;vol.connect(ac.destination);
+ setInterval(()=>{if(ac.state!=='running')return;const o=ac.createOscillator(),e=ac.createGain(),n=ac.currentTime;o.frequency.value=TUNE[beat++%TUNE.length];e.gain.setValueAtTime(.001,n);e.gain.exponentialRampToValueAtTime(1,n+.02);e.gain.exponentialRampToValueAtTime(.001,n+1.4);o.connect(e);e.connect(vol);o.start(n);o.stop(n+1.5)},480);$('mute').hidden=false}catch(e){}}
+function setLevel(v){level=v;if(vol)vol.gain.value=muted?0:v}
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🎵';setLevel(level)};
+
+// title
+let n=0;"Happy New Year".split(' ').forEach(word=>{const w=document.createElement('b');w.style.cssText='display:inline-block;white-space:nowrap;font-weight:400';w.setAttribute('aria-hidden','true');
+ for(const ch of word){const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(1.4+n++*.12)+'s';w.append(s)}$('title').append(w,' ')});
+let timers=[];
+$('env').onclick=()=>{music();party=true;show(1);timers.push(setTimeout(()=>$('next').classList.add('show'),4500))};
+$('next').onclick=()=>{show(2);party=false;rockets=[];sparks=[];c.style.opacity=0};
+
+// wish
+const flat=STANZAS.flatMap((s,si)=>s.map(text=>({text,si})));
+const audio=VOICE?new Audio(VOICE):null;
+let starts=[],total=0;
+function timing(){
+ if(audio&&CUES.length===flat.length){starts=CUES;total=audio.duration||CUES.at(-1)+4;return}
+ const w=flat.map((l,i)=>l.text.split(' ').length*.42+1.1+(flat[i+1]?.si!==l.si?.7:0));
+ const sum=w.reduce((a,b)=>a+b),scale=audio&&audio.duration?audio.duration/sum:1;
+ let t=0;starts=w.map(x=>{const s=t;t+=x*scale;return s});total=t}
+let raf,shown=-1,stanza=-1,words=[];
+function render(now){
+ let i=-1;while(i+1<flat.length&&now>=starts[i+1])i++;
+ while(shown<i){shown++;const l=flat[shown];
+  if(l.si!==stanza){stanza=l.si;$('lines').replaceChildren()}
+  const p=document.createElement('p'),end=starts[shown+1]??total,list=l.text.split(' ');
+  list.forEach((word,k)=>{const s=document.createElement('span');s.textContent=word;p.append(s,' ');words.push({s,at:starts[shown]+k*(end-starts[shown])*.75/list.length})});
+  $('lines').append(p)}
+ for(const w of words)if(now>=w.at)w.s.classList.add('in')}
+function play(){
+ $('play').hidden=true;$('lines').hidden=false;$('lines').replaceChildren();shown=stanza=-1;words=[];setLevel(audio?.02:.07);
+ let t0=performance.now();
+ const go=()=>{timing();const tick=()=>{const now=audio?audio.currentTime:(performance.now()-t0)/1000;render(now);
+   if(audio?audio.ended:now>total+1.5){timers.push(setTimeout(finish,audio?1500:0));return}
+   raf=requestAnimationFrame(tick)};t0=performance.now();tick()};
+ if(audio){audio.currentTime=0;audio.play().then(go).catch(()=>{$('play').hidden=false;$('lines').hidden=true})}else go()}
+$('play').onclick=()=>{music();play()};
+function finish(){show(3);setLevel(.07)}
+for(let i=0;i<22;i++){const f=document.createElement('span');f.className='float';f.textContent=['🤍','✨','🌸','💜','⭐'][i%5];f.setAttribute('aria-hidden','true');f.style.cssText=`left:${Math.random()*96}%;font-size:${14+Math.random()*22}px;animation-duration:${8+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;$('s3').prepend(f)}
+$('again').onclick=()=>{timers.forEach(clearTimeout);cancelAnimationFrame(raf);audio?.pause();$('next').classList.remove('show');$('play').hidden=false;$('lines').hidden=true;c.style.opacity=1;party=false;show(0)};
+</script>
+</body>
+</html>
